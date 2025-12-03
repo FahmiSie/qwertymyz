@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// Enum untuk Role
+enum Role {
+  ADMIN
+  MAHASISWA
+  DOSEN
+}
+
+// Enum untuk Jenis Kelamin
+enum JenisKelamin {
+  L
+  P
+
+  @@map("jenis_kelamin")
+}
+
+enum Semester {
+  GANJIL
+  GENAP
+}
+
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  role      Role     @default(MAHASISWA)
+  nim       String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  mahasiswa Mahasiswa? @relation(fields: [nim], references: [nim])
+  
+
+
+  @@map("users")
+}
+
+model Dosen {
+  nidn           String        @id
+  nama           String
+  email          String        @unique
+  no_telp        String?
+  jenis_kelamin  JenisKelamin? // ← Tambahkan ini
+  alamat         String?
+
+  penjadwalan Penjadwalan[]
+
+  @@map("dosen")
+}
+
+model Matakuliah {
+  id_matakuliah String @id
+  kode_mk       String @unique
+  nama_mk       String
+  sks           Int
+  semester      Semester
+
+  penjadwalan Penjadwalan[]
+
+  @@map("matakuliah")
+}
+
+
+ model Mahasiswa {
+  nim             String @id
+  nama            String
+  jurusan         String
+  password        String?
+  angkatan        Int
+  jenis_kelamin JenisKelamin?
+  email           String
+
+  user                 User?
+  mahasiswaMatakuliah  MahasiswaMatakuliah[]
+
+  @@map("mahasiswa")
+}
+
+
+
+model Penjadwalan {
+  id             Int      @id @default(autoincrement())
+  id_matakuliah  String
+  nidn           String
+  hari           String
+  jam_mulai      String
+  jam_selesai    String
+  ruangan        String
+  tahun_ajaran   String
+  semester       Semester
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  matakuliah          Matakuliah            @relation(fields: [id_matakuliah], references: [id_matakuliah], onDelete: Cascade)
+  dosen               Dosen                 @relation(fields: [nidn], references: [nidn], onDelete: Cascade)
+  mahasiswaMatakuliah MahasiswaMatakuliah[]
+
+  @@map("penjadwalan")
+}
+
+model MahasiswaMatakuliah {
+  id               Int      @id @default(autoincrement())
+  nim              String
+  id_penjadwalan   Int
+  createdAt        DateTime @default(now())
+
+  mahasiswa   Mahasiswa    @relation(fields: [nim], references: [nim], onDelete: Cascade)
+  penjadwalan Penjadwalan  @relation(fields: [id_penjadwalan], references: [id], onDelete: Cascade)
+
+  @@unique([nim, id_penjadwalan])
+  @@map("mahasiswa_matakuliah")
+}
